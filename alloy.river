@@ -1,0 +1,72 @@
+// Alloy configuration for reading FastAPI logs
+// This configuration reads logs from the app.log file and sends them to Loki
+
+// Read logs directly from file
+loki.source.file "app_logs" {
+  targets = [
+    {
+      __path__ = "/app/logs/app.log",
+      job      = "fastapi-app",
+      instance = "loggingsol",
+      service  = "api",
+    },
+  ]
+  forward_to = [loki.process.app_logs.receiver]
+}
+
+// Process the logs (parse JSON, etc.)
+loki.process "app_logs" {
+  forward_to = [loki.write.default.receiver]
+
+  // Parse the JSON log entries
+  stage.json {
+    expressions = {
+      timestamp     = "timestamp",
+      method        = "method", 
+      path          = "path",
+      status_code   = "status_code",
+      duration_ms   = "duration_ms",
+      request_body  = "request_body",
+      response_body = "response_body",
+    }
+  }
+
+  // Parse timestamp from the log entry
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339"
+  }
+
+  // Add labels from parsed fields
+  stage.labels {
+    values = {
+      method      = "method",
+      path        = "path", 
+      status_code = "status_code",
+    }
+  }
+}
+
+// Write to Loki (configure this based on your Loki setup)
+loki.write "default" {
+  endpoint {
+    url = "http://localhost:3100/loki/api/v1/push"
+    
+    // Add authentication if needed
+    // basic_auth {
+    //   username = "your-username"
+    //   password = "your-password"
+    // }
+  }
+}
+
+// Alternative: Write to Grafana Cloud (uncomment if using Grafana Cloud)
+// loki.write "grafana_cloud" {
+//   endpoint {
+//     url = "https://logs-prod-us-central1.grafana.net/loki/api/v1/push"
+//     basic_auth {
+//       username = "YOUR_USER_ID"
+//       password = "YOUR_API_KEY"
+//     }
+//   }
+// }

@@ -1,0 +1,2 @@
+2025-10-07 12:42:08,128 | {"method": "POST", "path": "/predict", "status_code": 200, "duration_ms": 0.53, "request_body": {"test": "data2"}}
+2025-10-07 12:42:30,788 | {"method": "POST", "path": "/hello", "status_code": 200, "duration_ms": 2.08, "request_body": null}

@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Your FastAPI application
+  fastapi-app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - loki
+
+  # Loki for log storage
+  loki:
+    image: grafana/loki:2.9.0
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./loki-data:/loki
+
+  # Alloy for log collection
+  alloy:
+    image: grafana/alloy:latest
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./alloy.river:/etc/alloy/config.river
+      - ./logs:/app/logs:ro
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.river
+    depends_on:
+      - loki
+
+  # Grafana for visualization (optional)
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana-data:/var/lib/grafana
+    depends_on:
+      - loki
